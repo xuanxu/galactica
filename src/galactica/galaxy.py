@@ -39,29 +39,28 @@ class Galaxy:
         restitution_to_diffuse_gas = 0.1
         return [low_stars_factor, massive_stars_factor, restitution_to_diffuse_gas]
 
-    def star_formation_in_halo_factors(self):
+    def star_formation_in_halo_factors(self, radius=None):
         efficiency = 2.173  # epsilon_h computed for a best value K_h = 9e-3 able to reproduce SFR and abundances of MWG halo
-        factor = efficiency * (self.params["G"] / self.volume_halo())**0.5
+        factor = efficiency * (self.params["G"] / self.volume_halo(radius))**0.5
 
         low_stars_factor = factor*0.5
         massive_stars_factor = factor*0.5
         return [low_stars_factor, massive_stars_factor]
 
-    def volume_halo(self):
-        h = np.sqrt((self.params["halo_radio_kpc"] ** 2) - (self.params["region_galactocentric_radio_kpc"] ** 2))
+    def ring_area(self, radius):
         half_ring_width = 0.5 * self.params["region_width_kpc"]
-        ring_area = np.pi * (
-            (self.params["region_galactocentric_radio_kpc"] + half_ring_width) ** 2 -
-            (self.params["region_galactocentric_radio_kpc"] - half_ring_width) ** 2)
-        return ring_area * 2 * h
+        return np.pi * ((radius + half_ring_width) ** 2 - (radius - half_ring_width) ** 2)
 
-    def volume_disk(self):
-        h = self.params["disk_height_kpc"]
-        half_ring_width = 0.5 * self.params["region_width_kpc"]
-        ring_area = np.pi * (
-            (self.params["region_galactocentric_radio_kpc"] + half_ring_width) ** 2 -
-            (self.params["region_galactocentric_radio_kpc"] - half_ring_width) ** 2)
-        return ring_area * h
+    def volume_halo(self, radius=None):
+        if radius is None:
+            radius = self.params["region_galactocentric_radio_kpc"]
+        h = np.sqrt(self.params["halo_radio_kpc"] ** 2 - radius ** 2)
+        return self.ring_area(radius) * 2 * h
+
+    def volume_disk(self, radius=None):
+        if radius is None:
+            radius = self.params["region_galactocentric_radio_kpc"]
+        return self.ring_area(radius) * self.params["disk_height_kpc"]
 
     def star_formation_rates(self, values, params):
         """Compute SFR for halo and disk
@@ -95,7 +94,7 @@ class Galaxy:
         params["radius"] = radius
         params["infall_rate"] = 0.1
         params["cloud_formation_factor"] = self.cloud_formation_factor()
-        params["star_formation_in_halo"] = self.star_formation_in_halo_factors()  # Kh1 + Kh2
+        params["star_formation_in_halo"] = self.star_formation_in_halo_factors(radius)  # Kh1 + Kh2
         params["star_formation_cloud_cloud_collisions"] = self.star_formation_cloud_cloud_collisions_factors()  # Ks1 + Ks2 + Ks_restitution_of_diffuse_gas
         params["star_formation_cloud_massive_stars_collisions"] = self.star_formation_cloud_massive_stars_collisions_factors()  # Ka1 + Ka2 + Ka_restitution_of_diffuse_gas
 
@@ -130,8 +129,6 @@ class Galaxy:
 
         disk_H_gas, disk_H2_gas, disk_low_mass_stars, disk_massive_stars, disk_stars_remnants, \
             halo_H_gas, halo_low_mass_stars, halo_massive_stars, halo_stars_remnants = values
-
-        radius = params["radius"]
 
         n = 1.5
         disk_H_gas_n = max(0.0, disk_H_gas) ** n
