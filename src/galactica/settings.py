@@ -24,9 +24,13 @@ def default_settings():
     return defaults
 
 
-def default_initial_values():
+def default_initial_values(params=None):
+    initial = default_settings()
+    if params is not None:
+        initial.update(params)
+
     # Disk
-    disk_H_gas = default_settings()["disk_mass"]
+    disk_H_gas = initial["disk_mass"]
     disk_H2_gas = 0.0
     disk_low_mass_stars = 0.0
     disk_massive_stars = 0.0
@@ -34,7 +38,7 @@ def default_initial_values():
     disk_death_low_mass_stars = 0.0
     disk_death_massive_stars = 0.0
     # Halo
-    halo_H_gas = default_settings()["halo_virial_mass"]
+    halo_H_gas = initial["halo_virial_mass"]
     halo_H2_gas = 0.0
     halo_low_mass_stars = 0.0
     halo_massive_stars = 0.0

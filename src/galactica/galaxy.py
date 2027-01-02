@@ -14,15 +14,15 @@ from starmatrix import settings as sm_settings
 
 
 class Galaxy:
-    def __init__(self, initial_settings=settings.default_settings()):
-        self.params = initial_settings
+    def __init__(self, initial_settings=None):
+        self.params = settings.default_settings() if initial_settings is None else initial_settings
         self.imf = sm_imfs.select_imf("kroupa2002", {})
         self.expelled = sm_elements.Expelled(starmatrix.settings.default["expelled_elements_filename"])
         self.abundances = sm_abundances.select_abundances("as09", self.params["metallicity"])
         self.return_fraction = sm_functions.return_fraction(self.params["imf_min_mass"], self.params["imf_max_mass"], self.expelled, self.imf)
 
     def initial_values(self):
-        return settings.default_initial_values()
+        return settings.default_initial_values(self.params)
 
     def cloud_formation_factor(self):
         return 1
